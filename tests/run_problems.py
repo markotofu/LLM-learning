@@ -1,6 +1,6 @@
 """Runs ML Atlas practice problems under CPython with the same harness the browser uses.
 
-Called by tests/problems.test.js with a JSON payload: {harness, problems, samples}.
+Called by tests/problems.test.js with a JSON payload: {harness, problems, samples, errors}.
 Prints a JSON report to stdout.
 """
 import contextlib
@@ -72,6 +72,14 @@ def main(path):
                 if os.environ.get("MLA_SAMPLE_OUTPUT"):
                     item["output"] = out[:3000]
         report["samples"].append(item)
+
+    # Broken programs: where the error is marked in the editor, and the trace the error box shows.
+    report["errors"] = []
+    for c in payload.get("errors", []):
+        tests = [{"name": "call", "code": c["call"]}] if c.get("call") else []
+        res = json.loads(run_tests(c["code"], json.dumps({"prelude": "", "solution": "", "tests": tests})))
+        err = res["error"] or next((t["error"] for t in res["tests"] if t["error"]), None)
+        report["errors"].append({"id": c["id"], "error": err})
 
     report["seconds"] = round(time.time() - t0, 1)
     sys.stdout.write(json.dumps(report))

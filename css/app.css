@@ -362,8 +362,10 @@ pre.hl { margin: 0; border: 0; border-radius: 0; background: transparent; paddin
 .editor-gutter div.err { color: var(--red); font-weight: 700; background: var(--red-soft); margin-right: -8px; padding-right: 8px; }
 .gutter-pad { height: 64px; }
 .editor-area { position: relative; flex: 1; min-width: 0; }
-.editor-hl, .editor-input { margin: 0; border: 0; padding: 12px 14px; font: inherit; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; line-height: inherit; white-space: pre; tab-size: 4; -moz-tab-size: 4; letter-spacing: 0; word-spacing: 0; overflow-wrap: normal; word-break: normal; position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
-.editor-hl { overflow: hidden; pointer-events: none; color: var(--code-text); background: transparent; padding-right: 64px; padding-bottom: 64px; }
+/* The highlighted text, the transparent textarea and the gutter must share one font size, line height and padding, or the
+   caret and the error mark drift away from the text. ".editor" puts these rules above "pre.hl", which the overlay also matches. */
+.editor .editor-hl, .editor .editor-input { margin: 0; border: 0; padding: 12px 14px; font: inherit; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; line-height: inherit; white-space: pre; tab-size: 4; -moz-tab-size: 4; letter-spacing: 0; word-spacing: 0; overflow-wrap: normal; word-break: normal; position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
+.editor .editor-hl { overflow: hidden; pointer-events: none; color: var(--code-text); background: transparent; padding-right: 64px; padding-bottom: 64px; }
 .editor-hl code { font: inherit; background: none; padding: 0; color: inherit; border-radius: 0; }
 .editor-input { resize: none; outline: none; background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--text); overflow: auto; z-index: 1; min-height: 0; }
 .editor-input::selection { background: color-mix(in srgb, var(--accent) 38%, transparent); color: transparent; -webkit-text-fill-color: transparent; }

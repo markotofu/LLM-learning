@@ -6,7 +6,7 @@
 
   MLA.components['view-problem'] = {
     props: { route: Object },
-    data() { return { state: MLA.store.state, left: 'desc', con: 'cases', code: '', running: false, mode: null, result: null, failure: null, openRow: null, accepted: null, compact: false }; },
+    data() { return { state: MLA.store.state, left: 'desc', con: 'cases', code: '', running: false, mode: null, result: null, failure: null, openRow: null, accepted: null, compact: false, ranCode: null }; },
     computed: {
       P() { return MLA.progress; },
       p() { return this.P.problem(this.route.params.id); },
@@ -35,7 +35,7 @@
         if (passed === total) return { kind: 'ok', label: this.mode === 'submit' ? 'Accepted' : 'All examples pass', passed, total };
         return { kind: 'bad', label: anyErr ? 'Runtime Error' : 'Wrong Answer', passed, total };
       },
-      errorLine() { const r = this.result; if (!r) return null; if (r.error) return r.error.line; const t = r.tests.find(x => !x.passed && x.error && x.error.line); return t ? t.error.line : null; },
+      errorLine() { const r = this.result; if (!r || this.code !== this.ranCode) return null; if (r.error) return r.error.line; const t = r.tests.find(x => !x.passed && x.error && x.error.line); return t ? t.error.line : null; },   // only for the code that ran: an edit could move the line
       topError() { return this.result && this.result.error; },
       topHint() { return MLA.python.explain(this.topError); }
     },
@@ -59,7 +59,7 @@
       async run(mode) {
         if (this.running) return;
         this.saveDraft();
-        this.running = true; this.mode = mode; this.result = null; this.failure = null; this.accepted = null; this.con = 'result'; this.openRow = null;
+        this.running = true; this.mode = mode; this.result = null; this.failure = null; this.accepted = null; this.con = 'result'; this.openRow = null; this.ranCode = this.code;
         const r = await MLA.python.runTests(this.code, this.p, mode);
         this.running = false;
         if (!r.ok) { this.failure = r; return; }

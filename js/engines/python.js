@@ -144,8 +144,29 @@ def _mla_hint(got, exp):
         return 'Type mismatch: yours is ' + type(got).__name__ + ', expected ' + type(exp).__name__ + '.'
     return ''
 
+def _mla_code_line(lines, e):
+    # The line a SyntaxError in the learner's code is about, always one with code. Python reports a missing indented
+    # block at the next token (a blank line, the next statement or the end of the file), but its message names the line
+    # that needs the block. Any other error on a blank line or past the end moves up to the nearest line with code.
+    n = e.lineno
+    head, sep, tail = str(e.msg).rpartition(' on line ')
+    if sep and head.startswith('expected an indented block') and tail.isdigit():
+        n = int(tail)
+    if not n or n < 1:
+        return None
+    n = min(n, len(lines))
+    if lines[n - 1].strip():
+        return n
+    for k in range(n - 1, 0, -1):
+        s = lines[k - 1].strip()
+        if s and not s.startswith('#'):
+            return k
+    return None
+
 def _mla_err(e):
-    lines = _MLA_SRC.splitlines()
+    # Lines split as Python and the editor count them: str.splitlines() also splits at form feeds, U+2028 and other
+    # separators, which would show the wrong line's code.
+    lines = _MLA_SRC.replace('\r\n', '\n').replace('\r', '\n').split('\n')
     out = []
     line_no = None
     tb = traceback.extract_tb(e.__traceback__) if e.__traceback__ is not None else []
@@ -154,11 +175,11 @@ def _mla_err(e):
         out.append('  Line ' + str(f.lineno) + ', in ' + f.name + ((':\n    ' + code) if code else ''))
         line_no = f.lineno
     if isinstance(e, SyntaxError):
-        if e.filename in ('<your code>', None):
-            line_no = e.lineno
-            code = (e.text or '').rstrip('\n').strip()
+        if e.filename in ('<your code>', None) and e.lineno:
+            line_no = _mla_code_line(lines, e)
+            code = lines[line_no - 1].strip() if line_no else ''
             if code:
-                out.append('  Line ' + str(e.lineno) + ':\n    ' + code)
+                out.append('  Line ' + str(line_no) + ':\n    ' + code)
         msg = type(e).__name__ + ': ' + str(e.msg)
     else:
         msg = ''.join(traceback.format_exception_only(type(e), e)).strip()
