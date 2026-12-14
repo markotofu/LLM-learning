@@ -8,7 +8,7 @@ An interactive learning site, from ML basics to LLMs. It is static (GitHub Pages
   - `node tools/lesson-info.js <id>` prints one lesson's sections, with file:line for each;
   - `node tools/lesson-info.js --find <text>` searches lesson and section titles, text, code, problems and glossary.
 - To inspect content in Node instead of parsing files: `const MLA = require('./tests/_load.js').load(); MLA.content.init();`, then `MLA.content.byId[id]`, `MLA.data.glossary`, `MLA.data.tracks`.
-- `docs/HANDOFF.md` is a long session log, newest first: read only its first section.
+- `docs/HANDOFF.md` is a long session log, newest first, kept locally and not in the repository (it is git-ignored): read only its first section.
 - Write multi-line scripts to a file in the scratchpad instead of inline `node -e` / `python -c`. The Bash tool can halve `\\` and decode `\u` even inside quoted heredocs: build backslashes with `chr(92)` or `String.fromCharCode(92)`, or edit with the Edit tool.
 
 ## Commands
@@ -30,7 +30,7 @@ An interactive learning site, from ML basics to LLMs. It is static (GitHub Pages
 | `data/` | small synthetic practice datasets (`tools/make-datasets.py`) |
 | `tools/` | `lesson-patch.js`, `lesson-info.js`, `build-catalog.js`, `legacy-sections.js`, `make-datasets.py`, `snapshots.js` and `precompile.js` (deploy-time), `check-links.js` (weekly workflow), `make-icons.js`, `visual-diff.js`, `charts/*.py` |
 | `tests/` | `*.test.js` (Node), `_load.js` (loads the app in Node), `e2e/` (Playwright) |
-| `docs/` | `CONTENT_GUIDE.md` (authoring rules: read before writing content), `ROADMAP.md`, `HANDOFF.md` |
+| `docs/` | `CONTENT_GUIDE.md` (authoring rules: read before writing content), `ROADMAP.md`, and `HANDOFF.md` (local only) |
 
 ## Content model
 - A concept has id, branch (start, math, code, ml, dl, llm, apps, spec), title, level, minutes, prereqs, tags, summary, why, objectives, sections, when, pitfalls, takeaways, quiz, problems and refs; capstones also have `checkpoints` (step, problem id, goal).

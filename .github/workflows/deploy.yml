@@ -12,10 +12,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Least privilege: every job can only read the repository; the deploy job alone may publish to Pages.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages-${{ github.ref }}
@@ -84,6 +83,10 @@ jobs:
     needs: [test, browser]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

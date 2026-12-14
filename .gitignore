@@ -27,8 +27,9 @@ desktop.ini
 ml-atlas-progress-*.json
 ml-atlas-code-*.py
 
-# Local dev tooling
+# Local dev tooling, and the AI assistant's working log (kept on the developer's machine)
 .claude/
+docs/HANDOFF.md
 
 # Generated at deploy time by tools/snapshots.js (static lesson pages for search engines and link previews)
 lessons/
