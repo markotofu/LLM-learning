@@ -6,11 +6,11 @@ An interactive map for learning machine learning, from first principles through 
 
 ## Highlights
 
-- **123 lessons on a concept map** in 8 branches, from the maths and Python you need to transformers, LLM applications and specializations, with three capstone projects. The map shows what every lesson builds on and what it unlocks.
-- **Real Python in the browser.** 356 code samples run with Python and NumPy through [Pyodide](https://pyodide.org); 158 of them ask you to predict the output first.
-- **270 practice problems** with a LeetCode-style editor: visible and hidden tests, hints and worked solutions.
-- **See it move.** 28 interactive demos, 26 diagrams, 18 step-through walkthroughs of algorithms (five also run on your own data) and 155 charts computed from real experiments.
-- **Practice that sticks.** 877 quiz questions, custom quizzes with 513 extra questions, a placement test that skips what you already know, flashcards for 683 glossary terms and spaced review of your mistakes.
+- **124 lessons on a concept map** in 8 branches, from the maths and Python you need to transformers, LLM applications and specializations, with three capstone projects. The map shows what every lesson builds on and what it unlocks.
+- **Real Python in the browser.** 361 code samples run with Python and NumPy through [Pyodide](https://pyodide.org); 162 of them ask you to predict the output first.
+- **272 practice problems** with a LeetCode-style editor: visible and hidden tests, hints and worked solutions.
+- **See it move.** 28 interactive demos, 26 diagrams, 19 step-through walkthroughs of algorithms (five also run on your own data) and 157 charts computed from real experiments.
+- **Practice that sticks.** 886 quiz questions, custom quizzes with 519 extra questions, a placement test that skips what you already know, flashcards for 687 glossary terms and spaced review of your mistakes.
 - **Listen** to any lesson with your device's own voices, **search** everything with Ctrl+K, follow one of 10 **learning tracks**, and build 27 **sample projects** or read 31 documented **case studies**.
 - **Private by design.** No sign-up, cookies or analytics: your progress stays in your browser, moves between devices as a file or a sync code, and the site works offline once loaded.
 
@@ -21,7 +21,7 @@ An interactive map for learning machine learning, from first principles through 
 | **Concept map** | Three views of the prerequisite graph: a mind map, prerequisite lanes and an outline. Highlight the chain of prerequisites for any lesson, set a learning goal, zoom to one branch, hide finished branches, or colour lessons by progress in a heat map. Recommended (optional) prerequisites are drawn dotted. |
 | **Lessons** | Why it matters, how it works, when to use it, common pitfalls and key takeaways, with worked examples, runnable code and quick checks along the way (about 1,000 words each). Every formula has a "where" legend for each symbol. Another 30 examples show the real library calls for tools the browser cannot run (PyTorch, Hugging Face, vLLM and others), marked "run locally". |
 | **Demos and diagrams** | Sliders and plots for gradient descent, overfitting, k-NN, k-means, attention, tokenization, convolution, quantization, diffusion, the bias-variance trade-off, backpropagation and more; theme-aware diagrams of transformers, RAG pipelines, agents, the U-Net, LoRA and parallel training. Plots that take clicks also work from the keyboard. |
-| **Step-through walkthroughs** | 18 algorithms one step at a time (gradient descent, k-NN, decision-tree splits, boosting, EM, an SVM, PCA, an RNN, Adam, attention, the KV cache, decoding, Q-learning and more): an animated flowchart kept in step with the code, the formula with the current numbers, a legend for every symbol and a small plot. Change a setting and the run is recomputed; play at your own speed or in step with the read-aloud voice. |
+| **Step-through walkthroughs** | 19 algorithms one step at a time (gradient descent, k-NN, decision-tree splits, boosting, EM, an SVM, PCA, an RNN, Adam, attention, the KV cache, decoding, Q-learning, successive halving and more): an animated flowchart kept in step with the code, the formula with the current numbers, a legend for every symbol and a small plot. Change a setting and the run is recomputed; play at your own speed or in step with the read-aloud voice. |
 | **Charts** | Loss curves, decision boundaries, precision and recall, scaling laws, attention cost and more, each with a table of the numbers and a description in words for screen readers. |
 | **Quizzes** | Multiple choice, select all, true or false, fill in, ordering and matching, all with explanations. Passing a quiz and solving a problem completes a lesson. A setting can keep the answers to missed questions hidden, so you can try them again. |
 | **Custom quizzes** | A quiz on any lessons, whole branches or your track, optionally with the lessons they build on. It mixes their own questions with extra questions found only there and reports your results by lesson, weakest first. |

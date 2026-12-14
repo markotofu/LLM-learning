@@ -49,6 +49,7 @@
       .replace(/([A-Za-z\u0370-\u03ff])\u0302/g, '$1 hat ').replace(/([A-Za-z\u0370-\u03ff])\u0303/g, '$1 tilde ').replace(/([A-Za-z\u0370-\u03ff])\u0304/g, '$1 bar ')
       .replace(/([A-Za-z\u0370-\u03ff])\u0307/g, '$1 dot ').replace(/[\u0300-\u036f]/g, '').replace(/\b(hat|bar|tilde|dot) ?_\{?([A-Za-z0-9\u0370-\u03ff]+)\}?/g, '$1 sub $2 ')
       .replace(/\blog₂|\blog_2\b|\blog_\{2\}/g, 'log base 2').replace(/\blog₁₀|\blog_10\b|\blog_\{10\}/g, 'log base 10')
+      .replace(/\blog_([A-Za-zͰ-Ͽ])\s+(?=[A-Za-z0-9Ͱ-Ͽ(])/g, 'log base $1 of ')     // log_η R: the logarithm of R to base η
       .replace(/\(([^()‖]*?)\s*‖\s*([^()‖]*?)\)/g, '($1, $2)')
       .replace(/‖([^‖()]{1,24})‖\s*_F(²?)/g, (m, inner, sq) => ' the ' + (sq ? 'squared ' : '') + 'Frobenius norm' + (/^[\s….⋯]*$/.test(inner) ? ' ' : ' of ' + inner + ' '))
       .replace(/‖([^‖()]{1,24})‖\s*_?∞/g, ' the infinity norm of $1 ')

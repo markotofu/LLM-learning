@@ -196,6 +196,25 @@
       { type: 'mcq', q: "What is a k-NN evaluation of self-supervised features?",
         options: ["Classifying each test image by the labels of its nearest training images in feature space, with nothing trained on top", "Training a deep network on the features", "Counting clusters", "Measuring the training loss"], answer: 0,
         explain: "Like a linear probe, it checks how much class information the frozen features already hold, without fine-tuning the encoder." }
+    ],
+    'hyperparameter-tuning': [
+      { type: 'mcq', q: "A random search draws 30 configurations. What is the chance that at least one lands in the best 10% of the search space?",
+        options: ["About 30%", "About 74%", "About 96%", "Exactly 100%"], answer: 2,
+        explain: "The chance that all 30 miss is 0.9³⁰ ≈ 0.042, so at least one hit has probability 1 − 0.042 ≈ 0.96. Random trials never make it certain." },
+      { type: 'mcq', q: "Successive halving with η = 2 starts 16 configurations at 1 epoch and stops at 16 epochs. How many configurations are trained to 8 epochs?",
+        options: ["8", "4", "2", "1"], answer: 2,
+        explain: "16 at 1 epoch, 8 at 2, 4 at 4, 2 at 8 and 1 at 16: each rung keeps half of the configurations and doubles the budget." },
+      { type: 'tf', q: "Successive halving can drop the configuration that would have ended best, if that configuration learns slowly at first.", answer: true,
+        explain: "It ranks configurations on short runs, so slow starters, such as small learning rates or strong regularization, can be cut early. Hyperband's cautious brackets hedge against this." },
+      { type: 'mcq', q: "A study asks whether adding a layer helps. In the tuning playbook's terms, what kind of hyperparameter is the learning rate in that study?",
+        options: ["Scientific: its effect is what the study measures", "Nuisance: it is re-tuned for each number of layers so the comparison is fair", "Fixed: it stays the same for every number of layers", "None: the learning rate is learned, like a weight"], answer: 1,
+        explain: "A deeper network may want a different learning rate, so comparing depths at one fixed rate could favour whichever depth that rate happens to suit." },
+      { type: 'fill', q: "The per-seed differences between two configurations have a standard deviation of 0.5 points, and you want to detect a gain of 0.5 points. With n ≈ 7.84 · s² / δ², how many paired seeds do you need? (round up)",
+        answer: ["8"], display: "8",
+        explain: "7.84 × 0.5² / 0.5² = 7.84, rounded up to 8 seeds for 80% power at 95% confidence." },
+      { type: 'mcq', q: "What does a pruner such as Optuna's SuccessiveHalvingPruner do with a trial whose intermediate score falls outside the top third of its rung?",
+        options: ["It stops the trial early, freeing compute for other trials", "It restarts the trial with a new seed", "It doubles the trial's learning rate", "It records the trial as the best so far"], answer: 0,
+        explain: "The trial reports its validation score after each epoch; a pruned trial raises TrialPruned and stops, so the budget goes to trials that look more promising." }
     ]
   });
 })(typeof globalThis !== 'undefined' ? globalThis : window);

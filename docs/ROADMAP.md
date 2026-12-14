@@ -1,12 +1,12 @@
 # ML Atlas roadmap
 
-Possible improvements, ranked by how much they help a learner per unit of effort. Status as of 22 November 2026:
+Possible improvements, ranked by how much they help a learner per unit of effort. Status as of 14 December 2026:
 
-- 123 concepts, including 3 capstones; a typical (median) lesson has about 1,200 words;
-- 270 practice problems and 877 quiz questions;
-- 683 glossary terms;
-- 28 interactive demos, 26 diagrams, 18 step-through walkthroughs and 155 charts of computed data;
-- 356 code samples that run in the browser, 158 of them with a "predict first" question, and a spaced-repetition queue of mistakes to revisit;
+- 124 concepts, including 3 capstones; a typical (median) lesson has about 1,200 words;
+- 272 practice problems and 886 quiz questions;
+- 687 glossary terms;
+- 28 interactive demos, 26 diagrams, 19 step-through walkthroughs and 157 charts of computed data;
+- 361 code samples that run in the browser, 162 of them with a "predict first" question, and a spaced-repetition queue of mistakes to revisit;
 - Terms of Use and Privacy Policy pages, a Content-Security-Policy and a hardened local server.
 
 **Effort:**
@@ -16,6 +16,10 @@ Possible improvements, ranked by how much they help a learner per unit of effort
 - **L**: a week or more.
 
 **Impact** is the expected gain in learning, reach or safety.
+
+## Done in the twelfth round (14 December 2026)
+
+- **Hyperparameter tuning in depth** (`hyperparameter-tuning`, Neural Networks, in `js/data/concepts-tuning.js`): why random search beats a grid on a budget (the chance of reaching the best 5%, distinct values of the hyperparameter that matters, two charts from `tools/charts/charts_h1.py`), successive halving and Hyperband (rungs, brackets, a simulation on noisy learning curves, a step-through walkthrough and a practice problem), an order for tuning neural networks after the Deep Learning Tuning Playbook (learning rate first, batch size and the linear scaling rule, schedules, weight decay, training length, scaling up), noise between runs (paired seeds, how many runs a decision needs), TPE with an Optuna study to run locally, population-based training and hyperparameter importance.
 
 ## Done in the eleventh round (23 November 2026)
 

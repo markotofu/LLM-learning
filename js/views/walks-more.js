@@ -1,5 +1,6 @@
 /* ML Atlas – more step-through walkthroughs (drawn by js/views/walks.js): a small network learning XOR, a linear SVM,
- * PCA by power iteration, an RNN's memory, retrieval for RAG, and the KV cache. Every number on screen comes from
+ * PCA by power iteration, an RNN's memory, retrieval for RAG, the KV cache, and successive halving for hyperparameter
+ * tuning. Every number on screen comes from
  * running the algorithm below. The SVM and PCA walkthroughs can also run on the learner's own data (def.data). */
 (function (global) {
   const MLA = global.MLA, W = MLA.walk;
@@ -625,6 +626,133 @@
         out.push({ k: 'c2v', t: 't', x: 74 + c2 * scale, y: 182, s: String(c2), cls: 'wp-tick' });
         out.push({ k: 'cap', t: 't', x: 12, y: 202, s: 'projections computed so far', cls: 'wp-tick' });
         return out.map(o => Object.assign(o, { f: 1 }));
+      }
+    });
+  })();
+
+  // ---------------------------------------------------------------- successive halving on nine learning curves
+  (function () {
+    // The nine curves of the lesson's practice problem: each falls from 1 toward its own floor at its own speed.
+    const FLOOR = [0.30, 0.12, 0.25, 0.40, 0.20, 0.35, 0.15, 0.45, 0.05];
+    const TAU = [1.0, 6.0, 0.5, 2.0, 1.0, 4.0, 3.0, 0.5, 20.0];
+    const N = FLOOR.length;
+    const loss = (i, t) => FLOOR[i] + (1 - FLOOR[i]) / (1 + t / TAU[i]);           // validation loss after t epochs
+    const fl = v => v.toFixed(3);
+    const ids = a => (a.length === 1 ? String(a[0]) : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+    const epochs = t => t + (t === 1 ? ' epoch' : ' epochs');
+    const rungBudgets = (eta, R) => { const out = []; let t = 1; while (t < R) { out.push(t); t = Math.min(t * eta, R); } out.push(R); return out; };
+    W('successive-halving', {
+      title: 'Successive halving: many short runs, a few long ones',
+      symbols: [['n₀', 'the number of configurations at the start: 9 here'], ['r₀', 'the budget of the first rung: 1 epoch'],
+        ['r', 'the budget: how many epochs each survivor has been trained for so far'],
+        ['R', 'the largest budget a configuration can get: 9 epochs when η = 3, 8 when η = 2'],
+        ['k', 'the number of configurations still running'],
+        ['η', '"eta": the reduction factor; each rung keeps the best 1 in η (set below)'],
+        ['←', 'replace the value on the left with the value on the right']],
+      params: [{ key: 'eta', label: 'Reduction factor η', value: 3, options: [[3, '3: keep a third'], [2, '2: keep half']] }],
+      code: [
+        'alive, r = list(range(n0)), r0                   # every configuration, a small budget',
+        'while True:',
+        '    for i in alive:',
+        '        train(i, until=r)                        # resume from its checkpoint',
+        '    alive.sort(key=lambda i: val_loss(i, r))     # best first',
+        '    if len(alive) == 1 or r == R:',
+        '        break',
+        '    alive = alive[:max(1, len(alive) // eta)]    # keep the best 1 in eta',
+        '    r = min(eta * r, R)                          # the survivors earn more epochs',
+        'best = alive[0]'
+      ],
+      nodes: [
+        { id: 'start', label: ['Start: n₀ configurations,', 'budget r = r₀'], why: 'Successive halving needs only a pool of configurations, a small first budget and a reduction factor. Here the pool is nine configurations and the budget is counted in epochs.' },
+        { id: 'train', label: ['Train every survivor', 'up to r epochs'], why: 'Survivors continue from their checkpoints, so a rung only pays for the epochs it adds.' },
+        { id: 'rank', label: ['Rank them by', 'validation loss at r'], why: 'The ranking at the current budget is the only evidence the method uses: it never sees how a curve would continue.' },
+        { id: 'stop', label: ['One left, or r = R?'], kind: 'dec', why: 'The search ends when a single configuration remains or the survivors have had the largest budget.' },
+        { id: 'keep', label: ['Keep the best k / η,', 'rounded down'], why: 'Cutting all but the best 1 in η frees the budget that the survivors need at the next rung.' },
+        { id: 'grow', label: ['Raise the budget:', 'r ← min(η · r, R)'], why: 'Fewer configurations, each with η times the epochs: every rung costs about the same.' },
+        { id: 'done', label: ['Done: the best survivor'], kind: 'end', why: 'The answer is the configuration ranked first at the last rung.' }
+      ],
+      edges: [
+        { from: 'start', to: 'train', label: 'all of them', why: 'Every configuration starts with the same small budget, so each one gets a hearing.' },
+        { from: 'train', to: 'rank', label: 'losses', why: 'Each survivor reports its validation loss after its latest epoch.' },
+        { from: 'rank', to: 'stop', label: 'check', why: 'Before cutting anything, check whether the search is over.' },
+        { from: 'stop', to: 'keep', label: 'no', why: 'Several configurations are left and budget remains, so the weaker ones are cut.' },
+        { from: 'keep', to: 'grow', label: 'survivors', why: 'Only the survivors earn more epochs.' },
+        { from: 'grow', to: 'train', label: 'next rung', why: 'The survivors resume training from where they stopped, up to the new budget.' },
+        { from: 'stop', to: 'done', label: 'yes', why: 'One configuration is left, or every survivor has had the largest budget.' }
+      ],
+      run(p) {
+        const eta = +p.eta, R = eta === 3 ? 9 : 8, ticks = rungBudgets(eta, R), steps = [];
+        const trained = new Array(N).fill(0), cutAt = new Array(N).fill(null);
+        let alive = Array.from({ length: N }, (_, i) => i), r = 1, prev = 0, used = 0, rung = 0, ranked = alive;
+        const st = extra => Object.assign({ R, ticks, trained: trained.slice(), alive: alive.slice() }, extra || {});
+        const vars = () => [['rung', rung], ['k', alive.length], ['r', r], ['epochs used', used]];
+        steps.push({ node: 'start', lines: [1], say: 'Nine configurations of hyperparameters, each with its own learning curve, and a first budget of 1 epoch. The plot shows each curve only as far as it has been trained: solid while the configuration is still running, faint once it has been cut. Its epoch axis is stretched near zero, on a square-root scale, so the short first rungs stay visible.',
+          vars: [['n₀', N], ['r₀', 1], ['η', eta], ['R', R]], state: st() });
+        for (;;) {
+          const k = alive.length, add = k * (r - prev);
+          used += add;
+          alive.forEach(i => { trained[i] = r; });
+          steps.push({ node: 'train', lines: [3, 4], say: 'Rung ' + rung + ': ' + (rung === 0 ? 'all ' + k + ' configurations train for ' + epochs(r)
+            : k === 1 ? 'configuration ' + alive[0] + ', the last survivor, resumes after ' + epochs(prev) + ' and trains up to ' + r
+              : 'the ' + k + ' survivors resume after ' + epochs(prev) + ' and train up to ' + r) + '. That adds ' + add + ' epochs of training, ' + used + ' in all so far.',
+          formula: 'new epochs = k × (r − previous r) = ' + k + ' × (' + r + ' − ' + prev + ') = ' + add, vars: vars(), state: st({ r }) });
+          ranked = alive.slice().sort((a, b) => loss(a, r) - loss(b, r) || a - b);
+          const pts = ranked.map((i, j) => ({ i, t: r, v: loss(i, r), cls: j === 0 ? 'wp-c0' : 'wp-pt' }));
+          steps.push({ node: 'rank', lines: [5], say: k === 1 ? 'Its validation loss after ' + epochs(r) + ' is ' + fl(loss(ranked[0], r)) + '.'
+            : 'After ' + epochs(r) + ', configuration ' + ranked[0] + ' is best, with a loss of ' + fl(loss(ranked[0], r)) + ', and configuration ' + ranked[k - 1] + ' is last, with ' + fl(loss(ranked[k - 1], r)) + '.',
+          formula: 'order at r = ' + r + ': ' + ranked.join(', ') + '\nloss: ' + ranked.map(i => fl(loss(i, r))).join(', '), vars: vars(), state: st({ r, marks: pts }),
+          ask: rung === 0 ? 'Configuration ' + ranked[k - 1] + ' is last after one epoch. Could it still be the best after long training?' : null });
+          if (k === 1 || r >= R) {
+            const why = (k === 1 ? ['only configuration ' + alive[0] + ' is left'] : []).concat(r >= R ? ['the budget has reached its largest value, ' + epochs(R)] : []).join(', and ');
+            steps.push({ node: 'stop', lines: [6, 7], say: why.charAt(0).toUpperCase() + why.slice(1) + ', so the search is over.', vars: vars(), state: st({ r, marks: pts }) });
+            break;
+          }
+          steps.push({ node: 'stop', lines: [6], say: k + ' configurations are left and ' + epochs(r) + ' is below the largest budget of ' + R + ', so the search goes on.', vars: vars(), state: st({ r, marks: pts }) });
+          const keepN = Math.max(1, Math.floor(k / eta)), kept = ranked.slice(0, keepN), cut = ranked.slice(keepN);
+          cut.forEach(i => { cutAt[i] = rung; });
+          alive = kept.slice().sort((a, b) => a - b);
+          steps.push({ node: 'keep', lines: [8], say: 'Keep the best ' + keepN + ' of ' + k + ': configuration' + (keepN > 1 ? 's ' : ' ') + ids(alive) + '. ' +
+            (cut.length === 1 ? 'Configuration ' + cut[0] + ' stops here, whatever it might have become.' : 'The other ' + cut.length + ' stop here, whatever they might have become.'),
+          formula: 'kept = k / η, rounded down = ' + k + ' / ' + eta + (k % eta ? ' = ' + (k / eta) + ', rounded down ' + keepN : ' = ' + keepN),
+          vars: [['rung', rung], ['k', k], ['kept', keepN], ['r', r], ['epochs used', used]],
+          state: st({ r, marks: ranked.map(i => ({ i, t: r, v: loss(i, r), cls: kept.includes(i) ? 'wp-c0' : 'wp-c1' })) }) });
+          const r2 = Math.min(eta * r, R);
+          steps.push({ node: 'grow', lines: [9], say: (keepN === 1 ? 'The survivor earns' : 'The ' + keepN + ' survivors earn') + ' more epochs: the budget goes from ' + r + ' to ' + r2 + '.' +
+            (rung === 0 ? ' Each rung costs about the same, because the number of configurations falls about as fast as the budget grows.' : ''),
+          formula: 'r ← min(η · r, R) = min(' + eta + ' × ' + r + ', ' + R + ') = ' + r2, vars: vars(), state: st({ r }) });
+          prev = r; r = r2; rung++;
+        }
+        const w = ranked[0], all = Array.from({ length: N }, (_, i) => i);
+        const bestAtR = all.slice().sort((a, b) => loss(a, R) - loss(b, R) || a - b)[0], longRun = all.slice().sort((a, b) => FLOOR[a] - FLOOR[b])[0];
+        const margin = loss(w, R) - loss(bestAtR, R);
+        steps.push({ node: 'done', lines: [10], say: 'Configuration ' + w + ' wins, with a loss of ' + fl(loss(w, R)) + ' after ' + epochs(R) + ', for ' + used + ' epochs of training in all, against ' + N * R + ' to train all nine for ' + epochs(R) + '. The dashed lines show what the cut configurations would have done.' +
+          (bestAtR !== w ? ' Trained to ' + epochs(R) + ', configuration ' + bestAtR + ' would have been ' + (margin < 0.02 ? 'slightly ' : '') + 'better (' + fl(loss(bestAtR, R)) + '), but it was cut at rung ' + cutAt[bestAtR] + '.' : '') +
+          (longRun !== w ? ' And with much longer training, configuration ' + longRun + ' would end lowest of all: its curve levels off at ' + FLOOR[longRun] + ', against ' + FLOOR[w] + ' for configuration ' + w + '. It learns slowly and was cut at rung ' + cutAt[longRun] + '. Hyperband\'s cautious brackets exist for such slow starters.' : ''),
+        vars: [['epochs used', used], ['to train all', N * R]], state: st({ done: true, marks: [{ i: w, t: R, v: loss(w, R), cls: 'wp-c0' }] }) });
+        return steps;
+      },
+      draw(s, kit) {
+        // Epochs on a square-root scale, so the short first rungs are not squeezed against the left edge.
+        const R = s.R || 9, P = kit.P, fr = kit.frame([0, Math.sqrt(R)], [0, 1.05], ['epochs (square-root scale)', 'validation loss']);
+        const out = fr.shapes.filter(sh => !/^tx/.test(sh.k)), sy = fr.sy, sx = t => fr.sx(Math.sqrt(t));
+        [0].concat(s.ticks || []).forEach(t => out.push({ k: 'rt' + t, t: 't', x: sx(t), y: P.h - P.b + 13, s: String(t), cls: 'wp-tick', a: 'middle', f: 1 }));
+        const curve = (i, t0, t1) => {
+          const u0 = Math.sqrt(t0), u1 = Math.sqrt(t1), n = Math.max(2, Math.ceil((u1 - u0) / Math.sqrt(R) * 60)), pts = [];
+          for (let j = 0; j <= n; j++) { const u = u0 + (u1 - u0) * j / n, t = j === n ? t1 : u * u; pts.push([t, loss(i, t)]); }
+          return pts.map((q, j) => (j ? 'L' : 'M') + sx(q[0]).toFixed(1) + ' ' + sy(q[1]).toFixed(1)).join(' ');
+        };
+        for (let i = 0; i < N; i++) {
+          const tr = s.trained ? s.trained[i] : 0, on = (s.alive || []).includes(i);
+          if (tr > 0) out.push({ k: 'c' + i, t: 'p', d: curve(i, 0, tr), cls: on ? 'wp-line' : 'wp-faint' });
+          if (s.done && tr < R) out.push({ k: 'x' + i, t: 'p', d: curve(i, tr, R), cls: 'wp-dash' });
+        }
+        if (s.r) {
+          const right = s.r > R / 4;      // past the middle of the square-root axis: label on the left of the line
+          out.push({ k: 'vr', t: 'l', x1: sx(s.r), y1: P.t, x2: sx(s.r), y2: P.h - P.b, cls: 'wp-dash' });
+          out.push({ k: 'lr', t: 't', x: sx(s.r) + (right ? -4 : 4), y: 32, s: 'r = ' + s.r, cls: 'wp-tick', a: right ? 'end' : 'start' });
+        }
+        (s.marks || []).forEach(m => out.push({ k: 'm' + m.i, t: 'c', x: sx(m.t), y: sy(m.v), r: 3.5, cls: m.cls }));
+        return out;
       }
     });
   })();
