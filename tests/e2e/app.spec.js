@@ -539,3 +539,52 @@ test('a custom quiz mixes lesson and bank questions, reports by lesson, and send
   await expect(page.locator('.qb-branch')).toHaveCount(8);
   expect(errors).toEqual([]);
 });
+
+// Setting "Show quiz answers only for questions I got right": missed questions keep their answer and explanation
+// hidden (so they can be tried again), right ones show them; switching the setting off shows every answer.
+test('the setting to hide the answers of missed quiz questions', async ({ page }) => {
+  const errors = await boot(page, '/profile', { profile: { quizHideMissed: false } });
+  await go(page, '/profile', 'Progress');
+  await page.getByLabel('Show quiz answers only for questions I got right (missed ones stay blank, so I can try them again)').check();
+  expect(await page.evaluate(() => MLA.store.state.profile.quizHideMissed)).toBe(true);
+  expect(await page.evaluate(audit)).toEqual([]);
+  await go(page, '/quiz?ids=what-is-ml&deps=0', 'Custom Quiz');
+  await page.getByLabel('Number of questions').selectOption({ label: 'All of them' });
+  await page.locator('.qb-start .btn.primary').click();
+  await expect(page.locator('.qb-head')).toBeVisible();
+  // answer from the data (options are shuffled): the first multiple-choice question wrong, everything else right
+  // (the ordering question is left as shuffled, so it may be wrong too)
+  await page.evaluate(() => {
+    const text = s => { const d = document.createElement('div'); d.innerHTML = MLA.util.inline(String(s)); return d.textContent.replace(/\s+/g, ' ').trim(); };
+    const c = MLA.content.byId['what-is-ml'], pool = c.quiz.concat(MLA.data.quizBank['what-is-ml']);
+    let missed = false;
+    for (const el of document.querySelectorAll('.quiz-q')) {
+      const stem = el.querySelector('.q-text').textContent.replace(/\s+/g, ' ').trim(), q = pool.find(x => text(x.q) === stem);
+      const opts = [...el.querySelectorAll('.option')], label = o => o.textContent.replace(/\s+/g, ' ').trim().slice(1).trim();
+      if (q.type === 'mcq') { const right = text(q.options[q.answer]); const pick = missed ? opts.find(o => label(o) === right) : opts.find(o => label(o) !== right); missed = true; pick.click(); }
+      else if (q.type === 'multi') { const want = q.answer.map(i => text(q.options[i])); opts.forEach(o => { if (want.includes(label(o))) o.click(); }); }
+      else if (q.type === 'tf') opts.find(o => label(o) === (q.answer ? 'True' : 'False')).click();
+      else if (q.type === 'fill') { const inp = el.querySelector('input'); inp.value = String([].concat(q.answer).find(a => !/^\/.*\/[a-z]*$/.test(String(a)))); inp.dispatchEvent(new Event('input', { bubbles: true })); }
+      else if (q.type === 'match') el.querySelectorAll('select').forEach((s, pi) => { s.value = String(pi); s.dispatchEvent(new Event('change', { bubbles: true })); });
+    }
+  });
+  await page.getByRole('button', { name: 'Submit answers' }).click();
+  await expect(page.locator('.result-card')).toContainText('Answers are shown only for the questions you got right');
+  const shown = () => page.evaluate(() => [...document.querySelectorAll('.quiz-q')].map(el => ({
+    right: / · Correct$/.test(el.querySelector('.q-num').textContent.trim()),
+    explained: !!el.querySelector('.feedback'),
+    marked: !!el.querySelector('.option.correct, .option.wrong'),
+    answer: /Expected:|Correct order:/.test([...el.querySelectorAll('.small')].map(x => x.textContent).join(' '))
+  })));
+  let qs = await shown();
+  expect(qs.filter(q => !q.right).length).toBeGreaterThanOrEqual(1);
+  expect(qs.filter(q => !q.right && (q.explained || q.marked || q.answer))).toEqual([]);      // missed: blank
+  expect(qs.filter(q => q.right && !q.explained)).toEqual([]);                               // right: explained
+  expect(await page.evaluate(audit)).toEqual([]);
+  // switched off, every missed question shows its answer and explanation
+  await page.evaluate(() => { MLA.store.state.profile.quizHideMissed = false; });
+  await expect(page.locator('.result-card')).toContainText('Read the explanations below');
+  qs = await shown();
+  expect(qs.filter(q => !q.right && !q.explained)).toEqual([]);
+  expect(errors).toEqual([]);
+});

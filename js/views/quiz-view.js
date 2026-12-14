@@ -9,7 +9,8 @@
     data() { return { answers: {}, submitted: false, result: null }; },
     computed: {
       answeredCount() { return this.questions.filter((q, i) => this.hasAnswer(i)).length; },
-      allAnswered() { return this.answeredCount === this.questions.length; }
+      allAnswered() { return this.answeredCount === this.questions.length; },
+      hideMissed() { return !!MLA.store.state.profile.quizHideMissed; }      // setting: missed questions show no answer or explanation
     },
     methods: {
       typeName(t) { return MLA.quiz.describeType(t); },
@@ -27,9 +28,11 @@
         if (!this.submitted) return q.type === 'multi' ? { selected: (sel || []).includes(opt) } : { selected: sel === opt };
         const correct = q.type === 'multi' ? q.answer.includes(opt) : q.type === 'tf' ? q.answer === opt : q.answer === opt;
         const chosen = q.type === 'multi' ? (sel || []).includes(opt) : sel === opt;
+        if (!this.reveal(i)) return { selected: chosen };
         return { correct, wrong: chosen && !correct, selected: chosen };
       },
       res(i) { return this.result ? this.result.results[i] : null; },
+      reveal(i) { return !this.hideMissed || !!(this.res(i) && this.res(i).correct); },   // show the answer and explanation of question i
       submit() {
         // order questions count as answered even if left in the starting order
         this.questions.forEach((q, i) => { if (q.type === 'order' && !this.answers[i]) this.answers[i] = this.orderList(i); });
@@ -49,7 +52,7 @@
             <score-ring :value="result.score" />
             <div>
               <h2 style="margin:0">{{ result.score >= pass ? 'Passed' : 'Not yet. Keep going.' }}</h2>
-              <p class="muted" style="margin:4px 0 10px">{{ result.correct }} of {{ result.total }} correct ({{ result.score }}%). Passing is {{ pass }}%. Read the explanations below: they are the fastest way to fix a misconception.</p>
+              <p class="muted" style="margin:4px 0 10px">{{ result.correct }} of {{ result.total }} correct ({{ result.score }}%). Passing is {{ pass }}%. {{ hideMissed && result.correct < result.total ? 'Answers are shown only for the questions you got right; the others stay blank so you can try them again.' : 'Read the explanations below: they are the fastest way to fix a misconception.' }}</p>
               <div class="btn-row"><button class="btn" @click="retry"><mla-icon name="refresh" :size="16"/> Try again</button><button class="btn ghost" @click="$emit('close')">{{ backLabel }}</button></div>
             </div>
           </div>
@@ -75,14 +78,14 @@
         </div>
         <div v-else-if="q.type==='fill'">
           <input type="text" placeholder="your answer…" aria-label="Your answer" @input="setFill(i,$event)" :value="answers[i]||''" spellcheck="false" :disabled="submitted" />
-          <div v-if="submitted" class="small mono mt">Expected: {{ res(i).expected }}</div>
+          <div v-if="submitted && reveal(i)" class="small mono mt">Expected: {{ res(i).expected }}</div>
         </div>
         <div v-else-if="q.type==='order'" class="list">
           <div v-for="(oi,pos) in orderList(i)" :key="oi" class="list-item order-item">
             <span class="opt-key">{{ pos+1 }}</span><div class="li-body"><mla-md :src="q.items[oi]" inline /></div>
             <div v-if="!submitted" class="li-right"><button class="btn xs" @click="moveOrder(i,pos,-1)" aria-label="Move up">↑</button><button class="btn xs" @click="moveOrder(i,pos,1)" aria-label="Move down">↓</button></div>
           </div>
-          <div v-if="submitted && !res(i).correct" class="small mt">Correct order: {{ res(i).expected }}</div>
+          <div v-if="submitted && !res(i).correct && reveal(i)" class="small mt">Correct order: {{ res(i).expected }}</div>
         </div>
         <div v-else-if="q.type==='match'" class="list">
           <div v-for="(p,pi) in q.pairs" :key="pi" class="match-row">
@@ -92,9 +95,9 @@
               <option v-for="pj in rightOrder(q)" :key="pj" :value="pj" :selected="(answers[i]||{})[pi]===pj">{{ q.pairs[pj][1] }}</option>
             </select>
           </div>
-          <div v-if="submitted && !res(i).correct" class="small mt">{{ res(i).expected }}</div>
+          <div v-if="submitted && !res(i).correct && reveal(i)" class="small mt">{{ res(i).expected }}</div>
         </div>
-        <div v-if="submitted" class="feedback" :class="res(i).correct?'ok':'bad'"><strong>{{ res(i).correct ? 'Correct.' : 'Explanation:' }}</strong> <mla-md :src="res(i).explanation" inline /></div>
+        <div v-if="submitted && reveal(i)" class="feedback" :class="res(i).correct?'ok':'bad'"><strong>{{ res(i).correct ? 'Correct.' : 'Explanation:' }}</strong> <mla-md :src="res(i).explanation" inline /></div>
       </div>
 
       <div v-if="!submitted" class="btn-row mt">
