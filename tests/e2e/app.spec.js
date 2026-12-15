@@ -2,7 +2,7 @@
  * interactions, saved progress and the in-browser Python. Run: npm run test:e2e */
 'use strict';
 const { test, expect } = require('@playwright/test');
-const { boot, go, lessons } = require('./helpers');
+const { boot, go, lessons, fakeVoice, readUntil } = require('./helpers');
 const { audit } = require('./a11y');                       // a small built-in accessibility check, run in the page
 
 test('every lesson renders, without errors, fits a phone screen and passes the accessibility check', async ({ page }) => {
@@ -162,32 +162,25 @@ test('sync code: export, then merge it back without losing anything', async ({ p
 });
 
 test('read aloud: the lesson plays part by part with an on-device voice, and the player stops', async ({ page }) => {
-  // A stand-in for the browser's speech synthesis: one on-device voice, every utterance "ends" after 300 ms.
-  await page.addInitScript(() => {
-    const voice = { voiceURI: 'test-local', name: 'Test voice', lang: 'en-US', localService: true, default: true };
-    window.__spoken = [];
-    window.SpeechSynthesisUtterance = function (text) { this.text = text; };
-    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
-      speaking: false, paused: false, pending: false, getVoices: () => [voice], addEventListener() {}, removeEventListener() {},
-      cancel() {}, pause() {}, resume() {},
-      speak(u) { window.__spoken.push(u.text); setTimeout(() => u.onend && u.onend(), 300); }
-    } });
-  });
+  await fakeVoice(page);                    // silent; each sentence lasts until the test ends it
   const errors = await boot(page, '/home');
   await go(page, '/concept/linear-regression', 'Linear');
   await page.getByRole('button', { name: 'Listen to the lesson' }).click();
   const player = page.getByRole('region', { name: 'Read aloud' });
   await expect(player).toContainText('part 1 of');
   await expect(page.locator('.concept-hero.speaking')).toHaveCount(1);
-  await player.getByRole('button', { name: 'Next part' }).click();
+  await readUntil(page, 1);                 // part 1 read to its end: the player goes on to part 2 by itself
   await expect(player).toContainText('part 2 of');
+  await player.getByRole('button', { name: 'Next part' }).click();
+  await expect(player).toContainText('part 3 of');
   expect(await page.evaluate(() => window.__spoken.length)).toBeGreaterThan(0);
   await player.getByRole('button', { name: 'Stop reading' }).click();
   await expect(player).toHaveCount(0);
   // one box alone: the takeaways play and the player closes after them
   await page.locator('[data-narr="takeaways"] .sec-listen').click();
-  await expect(page.getByRole('region', { name: 'Read aloud' })).toContainText('Key takeaways');
-  await expect(page.getByRole('region', { name: 'Read aloud' })).toHaveCount(0, { timeout: 20000 });
+  await expect(player).toContainText('Key takeaways');
+  await readUntil(page, -1);                // every sentence of the takeaways read: the player stops
+  await expect(player).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -218,23 +211,15 @@ test('a walkthrough runs on a practice dataset, and on a phone shows only the co
 });
 
 test('a walkthrough read aloud: its speaker button reads the steps and the card follows the voice', async ({ page }) => {
-  await page.addInitScript(() => {                // the same silent stand-in: every utterance "ends" after 150 ms
-    const voice = { voiceURI: 'test-local', name: 'Test voice', lang: 'en-US', localService: true, default: true };
-    window.__spoken = [];
-    window.SpeechSynthesisUtterance = function (text) { this.text = text; };
-    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
-      speaking: false, paused: false, pending: false, getVoices: () => [voice], addEventListener() {}, removeEventListener() {},
-      cancel() {}, pause() {}, resume() {},
-      speak(u) { window.__spoken.push(u.text); setTimeout(() => u.onend && u.onend(), 150); }
-    } });
-  });
+  await fakeVoice(page);                          // the same silent stand-in, paced by the test
   const errors = await boot(page, '/home');
   await go(page, '/concept/knn', 'k-Nearest');
   const walk = page.locator('.walk').first();
   await expect(walk.locator('select[aria-label="Speed"] option')).toHaveText(['Sluggish', 'Super slow', 'Slow', 'Normal', 'Fast', 'With the voice']);
   await page.locator('[data-narr="step-through-how-k-nn-labels-a-new-point"] .sec-listen').click();
   await expect(walk.locator('select[aria-label="Speed"]')).toHaveValue('voice');
-  await expect(walk.locator('.walk-count')).toHaveText('step 3 of 10', { timeout: 15000 });     // moved on with the voice
+  await readUntil(page, 2);                       // steps 1 and 2 read to their end
+  await expect(walk.locator('.walk-count')).toHaveText('step 3 of 10');     // moved on with the voice
   expect(await page.evaluate(() => window.__spoken.some(t => t.includes('A new point arrives')))).toBe(true);
   await walk.getByRole('button', { name: 'Pause' }).click();
   expect(await page.evaluate(() => MLA.speech.state.playing)).toBe(false);

@@ -38,4 +38,29 @@ async function lessons(page) {
   return page.evaluate(() => MLA.data.concepts.map(c => ({ id: c.id, title: c.title, demos: c.sections.filter(s => s.type === 'demo').map(s => s.demo) })));
 }
 
-module.exports = { seed, boot, go, lessons };
+// A stand-in for the browser's speech synthesis, set up before the app starts: one on-device voice that makes no sound
+// and reads each sentence until the test ends it (readUntil), so the test sets the pace however slow the machine is.
+// Only the player's watchdog (js/core/speech.js) moves on without the test, after a generous estimate of a sentence's
+// length. window.__spoken lists every sentence the player gave it.
+async function fakeVoice(page) {
+  await page.addInitScript(() => {
+    const voice = { voiceURI: 'test-local', name: 'Test voice', lang: 'en-US', localService: true, default: true };
+    const queue = [];                                   // utterances waiting their turn; the first is being "read"
+    window.__spoken = [];
+    window.__endSentence = () => { const u = queue.shift(); if (u && u.onend) u.onend(); return !!u; };
+    window.SpeechSynthesisUtterance = function (text) { this.text = text; };
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      speaking: false, paused: false, pending: false, getVoices: () => [voice], addEventListener() {}, removeEventListener() {},
+      cancel() { queue.length = 0; }, pause() {}, resume() {},
+      speak(u) { window.__spoken.push(u.text); queue.push(u); }
+    } });
+  });
+}
+
+// Let the stand-in voice read on: end its sentences one at a time until the read-aloud player is at part `index`
+// (counted from 0; -1 once it has stopped). The player keeps its own pauses between parts.
+async function readUntil(page, index) {
+  await page.waitForFunction(k => MLA.speech.state.index === k || (window.__endSentence(), false), index, { polling: 50, timeout: 20000 });
+}
+
+module.exports = { seed, boot, go, lessons, fakeVoice, readUntil };
