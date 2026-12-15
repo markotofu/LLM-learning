@@ -517,7 +517,7 @@
         <p v-if="edge && edge.why"><b>Why this arrow ({{ edge.label }}):</b> {{ edge.why }}</p>
       </div>
       <ol class="walk-code" :class="{ all: codeAll }" :aria-label="'Code, with the line for this step marked'">
-        <li v-for="(l, k) in def.code" :key="k" :class="{ on: step.lines && step.lines.includes(k + 1), near: near.has(k + 1) }"><code>{{ l || ' ' }}</code></li>
+        <li v-for="(l, k) in def.code" :key="k" :data-n="k + 1" :class="{ on: step.lines && step.lines.includes(k + 1), near: near.has(k + 1) }"><code>{{ l || ' ' }}</code></li>
       </ol>
       <button class="btn sm ghost walk-code-more" @click="codeAll = !codeAll">{{ codeAll ? 'Show only the lines of this step' : 'Show all ' + def.code.length + ' lines of code' }}</button>
       <div class="walk-controls">

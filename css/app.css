@@ -992,9 +992,11 @@ pre.hl { margin: 0; border: 0; border-radius: 0; background: transparent; paddin
 .walk-reason { font-size: 0.88rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
 .walk-reason p { margin: 0; }
 .walk-reason b { color: var(--text); }
-.walk-code { margin: 0; padding: 8px 0; list-style: none; counter-reset: wl; background: var(--editor-bg); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow-x: auto; font-size: 0.82rem; }
-.walk-code li { counter-increment: wl; padding: 0 10px 0 0; white-space: pre; border-left: 3px solid transparent; transition: background 0.25s; }
-.walk-code li::before { content: counter(wl); display: inline-block; width: 2.2em; text-align: right; margin-right: 10px; color: var(--muted); opacity: 0.7; }
+/* Each line shows its own data-n, not a CSS counter: a phone hides the lines away from the current step, hidden lines
+   do not count, and a counter would number the visible ones from 1. */
+.walk-code { margin: 0; padding: 8px 0; list-style: none; background: var(--editor-bg); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow-x: auto; font-size: 0.82rem; }
+.walk-code li { padding: 0 10px 0 0; white-space: pre; border-left: 3px solid transparent; transition: background 0.25s; }
+.walk-code li::before { content: attr(data-n); display: inline-block; width: 2.2em; text-align: right; margin-right: 10px; color: var(--muted); opacity: 0.7; }
 .walk-code li.on { background: var(--accent-soft); border-left-color: var(--accent); }
 .walk-code code { font-family: var(--mono, ui-monospace, Consolas, monospace); background: none; padding: 0; }
 .walk-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }

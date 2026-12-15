@@ -203,8 +203,17 @@ test('a walkthrough runs on a practice dataset, and on a phone shows only the co
   await expect(walk.locator('.walk-count')).toHaveText(/step 5 of \d+/);
   const shown = await walk.locator('.walk-code li').evaluateAll(els => els.filter(e => getComputedStyle(e).display !== 'none').length);
   expect(shown).toBeLessThan(8);
+  // The number drawn before each line shown: "7", or attr(data-n) in browsers that leave attr() unresolved.
+  const numbers = () => walk.locator('.walk-code li').evaluateAll(els => els.filter(e => getComputedStyle(e).display !== 'none').map(e => {
+    const c = getComputedStyle(e, '::before').content;
+    return c === 'attr(data-n)' ? e.dataset.n : c.replace(/"/g, '');
+  }));
+  await walk.getByRole('button', { name: 'Previous step' }).click();
+  await expect(walk.locator('.walk-count')).toHaveText(/step 4 of \d+/);
+  await expect.poll(numbers).toEqual(['6', '7', '8']);          // lines 7 and 8 run, and keep their own numbers
   await walk.getByRole('button', { name: /Show all 8 lines/ }).click();
   await expect(walk.locator('.walk-code li:visible')).toHaveCount(8);
+  await expect.poll(numbers).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
   expect(errors).toEqual([]);
 });
 
