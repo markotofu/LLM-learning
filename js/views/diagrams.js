@@ -25,7 +25,9 @@
   function diagram(name, viewBox, ariaLabel, body, caption) {
     C['demo-dg-' + name] = {
       template: '<div class="card demo-card"><div class="diagram-wrap"><svg class="diagram" viewBox="' + viewBox + '" role="img" aria-label="' + ariaLabel + '"><title>' + ariaLabel + '</title>' + DEFS + body +
-        '</svg></div><p class="tiny dim diagram-hint">Scroll sideways to see the whole diagram.</p><p class="small muted">' + caption + '</p></div>'
+        '</svg></div><p class="tiny dim diagram-hint">Scroll sideways to see the whole diagram.</p><p class="small muted">' + caption + '</p></div>',
+      // Labels wider than their box in this device's font (the layout uses Segoe UI) are set smaller to fit.
+      mounted() { if (MLA.ui && MLA.ui.fitSvgText && this.$el.querySelector) MLA.ui.fitSvgText(this.$el.querySelector('svg.diagram')); }
     };
   }
 

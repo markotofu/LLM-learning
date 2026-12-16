@@ -362,6 +362,7 @@
       cards[this.name] = this;
       const sec = this.$el && this.$el.closest ? this.$el.closest('[data-narr]') : null;    // the lesson section this card sits in
       this.sectionKey = sec ? sec.getAttribute('data-narr') : null;
+      if (MLA.ui && MLA.ui.fitSvgText) MLA.ui.fitSvgText(this.$refs.flow);     // flowchart labels fit their boxes in any font
     },
     beforeUnmount() { this.stop(); cancelAnimationFrame(this._raf); if (cards[this.name] === this) delete cards[this.name]; },
     methods: {

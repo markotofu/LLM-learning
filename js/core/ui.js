@@ -126,5 +126,58 @@
     if (meta && meta.setAttribute) meta.setAttribute('content', THEME_BG[look][mode]);
   }
 
-  MLA.ui = { toasts, toast, modal, openModal, closeModal, confirm, icons, iconSvg, applyTheme };
+  // Diagrams and walkthrough flowcharts are SVG drawings with fixed boxes, laid out with Windows' Segoe UI. A wider
+  // system font (DejaVu Sans on Linux, San Francisco on a Mac) would push a label across its box's edge or into the
+  // next label, so a label wider than its room is set smaller. Labels never grow, so where the layout's own font fits,
+  // nothing changes. A label inside a box (the smallest box holding its centre) has the box's width less `pad` on each
+  // side; lines of one size in one box shrink together, so they stay alike. A label outside every box may reach the
+  // nearest box on its line, and two such labels on one line share the gap between their centres in proportion to
+  // their widths. It runs at once and again when the page's fonts have loaded.
+  function fitSvgText(svg, pad) {
+    if (!svg || typeof svg.getBBox !== 'function') return;
+    const run = () => { try { fitLabels(svg, pad == null ? 3 : pad); } catch (e) { /* not rendered (yet) */ } };
+    run();
+    if (global.document && document.fonts && document.fonts.ready) document.fonts.ready.then(run);
+  }
+  function fitLabels(svg, pad) {
+    const rects = Array.from(svg.querySelectorAll('rect')).map(r => r.getBBox()).filter(b => b.width > 4 && b.height > 4);
+    const area = i => rects[i].width * rects[i].height;
+    const labels = [];
+    for (const t of svg.querySelectorAll('text')) {
+      if (t.textContent.trim().length < 2) continue;
+      t.style.fontSize = '';                                        // measure at the stylesheet's size
+      const b = t.getBBox();
+      if (!b.width) continue;
+      const cs = getComputedStyle(t), anchor = cs.textAnchor || t.getAttribute('text-anchor') || 'start';
+      const ax = anchor === 'middle' ? b.x + b.width / 2 : anchor === 'end' ? b.x + b.width : b.x, cy = b.y + b.height / 2;
+      let box = -1;
+      rects.forEach((r, i) => { if (ax > r.x && ax < r.x + r.width && cy > r.y && cy < r.y + r.height && (box < 0 || area(i) < area(box))) box = i; });
+      let lo = -Infinity, hi = Infinity;
+      if (box >= 0) { lo = rects[box].x + pad; hi = rects[box].x + rects[box].width - pad; }
+      else for (const r of rects) if (r.y < b.y + b.height - 1 && r.y + r.height > b.y + 1) {     // a box on the label's line
+        if (r.x + r.width <= ax) lo = Math.max(lo, r.x + r.width + pad);
+        else if (r.x >= ax) hi = Math.min(hi, r.x - pad);
+      }
+      labels.push({ t, b, anchor, ax, lo, hi, box, size: parseFloat(cs.fontSize) });
+    }
+    for (const a of labels) for (const c of labels) {
+      if (c === a || a.box >= 0 || c.box >= 0 || a.anchor !== 'middle' || c.anchor !== 'middle') continue;
+      if (Math.min(a.b.y + a.b.height, c.b.y + c.b.height) - Math.max(a.b.y, c.b.y) <= 3) continue;    // not on one line
+      const share = a.b.width / (a.b.width + c.b.width);
+      if (c.ax > a.ax) a.hi = Math.min(a.hi, a.ax + (c.ax - a.ax) * share - 1);
+      else if (c.ax < a.ax) a.lo = Math.max(a.lo, a.ax - (a.ax - c.ax) * share + 1);
+    }
+    const together = new Map();                                     // box and size: the smallest factor of its lines
+    for (const L of labels) {
+      const room = L.anchor === 'middle' ? 2 * Math.min(L.ax - L.lo, L.hi - L.ax) : L.anchor === 'end' ? L.ax - L.lo : L.hi - L.ax;
+      L.k = room > 0 && L.b.width > room ? Math.max(0.6, room / L.b.width * 0.98) : 1;
+      if (L.box >= 0) { const key = L.box + '|' + L.size; together.set(key, Math.min(together.has(key) ? together.get(key) : 1, L.k)); }
+    }
+    for (const L of labels) {
+      const k = L.box >= 0 ? together.get(L.box + '|' + L.size) : L.k;
+      if (k < 1 && L.size) L.t.style.fontSize = (L.size * k).toFixed(2) + 'px';
+    }
+  }
+
+  MLA.ui = { toasts, toast, modal, openModal, closeModal, confirm, icons, iconSvg, applyTheme, fitSvgText };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
